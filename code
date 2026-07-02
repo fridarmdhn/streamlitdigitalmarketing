@@ -1,0 +1,201 @@
+import sqlite3
+import streamlit as st
+
+# ==========================================
+# 1. TEMA CREAM AESTHETIC (Marketing Vibes)
+# ==========================================
+st.markdown(
+    """
+<style>
+.stApp {
+    background-color: #F8F4E9;
+}
+
+h1, h2, h3 {
+    color: #6B4F3A;
+}
+
+/* Tombol */
+.stButton > button {
+    background-color: #D8C3A5;
+    color: #4A3B2A;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+}
+
+.stButton > button:hover {
+    background-color: #CBB89D;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #EFE7DA;
+}
+
+/* Card KPI Marketing */
+.kpi-card {
+    background-color: #FFFDF8;
+    padding: 15px;
+    border-radius: 12px;
+    border-top: 4px solid #D8C3A5;
+    box-shadow: 1px 1px 6px rgba(0,0,0,0.05);
+    text-align: center;
+}
+
+/* Card Ulasan Positif */
+.review-card {
+    background-color: #FFFDF8;
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 5px solid #6B4F3A;
+    margin-bottom: 10px;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+# ==========================================
+# 2. DATABASE MANAGEMENT (Testimoni Pasien)
+# ==========================================
+conn = sqlite3.connect("klinik_marketing.db", check_same_thread=False)
+c = conn.cursor()
+
+# Membuat tabel testimoni untuk bahan konten marketing
+c.execute(
+    """
+CREATE TABLE IF NOT EXISTS ulasan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nama_pasien TEXT,
+    layanan TEXT,
+    bintang INTEGER,
+    pemberian_ulasan TEXT,
+    status_konten TEXT DEFAULT 'Belum Dijadikan Konten'
+)
+"""
+)
+conn.commit()
+
+# Masukkan data sampel jika kosong
+check_data = c.execute("SELECT COUNT(*) FROM ulasan").fetchone()[0]
+if check_data == 0:
+    c.executemany(
+        "INSERT INTO ulasan (nama_pasien, layanan, bintang, pemberian_ulasan) VALUES (?, ?, ?, ?)",
+        [
+            (
+                "Citra Amelia",
+                "Perawatan Kulit (Facial)",
+                5,
+                "Pelayanannya ramah banget, tempatnya bersih dan estetik. Hasil treatment-nya langsung kelihatan cerah!",
+            ),
+            (
+                "Budi Santoso",
+                "Poli Gigi",
+                5,
+                "Dokter giginya sabar banget pas nanganin anak saya yang rewel. Recommended klinik ini!",
+            ),
+        ],
+    )
+    conn.commit()
+
+# ==========================================
+# 3. INTERFACE DIGITAL MARKETING DASHBOARD
+# ==========================================
+st.title("📈 Dashboard Digital Marketing Klinik")
+st.caption("Pantau Performa Kampanye Iklan & Kelola Materi Promosi Klinik.")
+
+# Sidebar - Filter Saluran Iklan
+st.sidebar.header("📱 Saluran Iklan Utama")
+platform = st.sidebar.selectbox(
+    "Pilih Platform Analitik:", ["Semua", "Instagram Ads", "TikTok Ads", "Google Ads"]
+)
+
+# --- BAGIAN 1: METRIK ADS (KPI MARKETING) ---
+st.subheader(f"📊 Kinerja Promosi ({platform})")
+
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.markdown(
+        """<div class="kpi-card">
+        <p style="color: #888; margin:0;">Total Jangkauan (Reach)</p>
+        <h3 style="margin:5px 0; color: #6B4F3A;">145.200</h3>
+        <span style="color: green; font-size: 12px;">▲ 18.5% vs Bulan Lalu</span>
+    </div>""",
+        unsafe_allow_html=True,
+    )
+
+with col2:
+    st.markdown(
+        """<div class="kpi-card">
+        <p style="color: #888; margin:0;">Janji Temu Baru (Leads)</p>
+        <h3 style="margin:5px 0; color: #6B4F3A;">384 Pasien</h3>
+        <span style="color: green; font-size: 12px;">▲ 12.3% Konversi</span>
+    </div>""",
+        unsafe_allow_html=True,
+    )
+
+with col3:
+    st.markdown(
+        """<div class="kpi-card">
+        <p style="color: #888; margin:0;">Biaya per Pasien (CAC)</p>
+        <h3 style="margin:5px 0; color: #6B4F3A;">Rp 32.500</h3>
+        <span style="color: blue; font-size: 12px;">● Stabil & Efisien</span>
+    </div>""",
+        unsafe_allow_html=True,
+    )
+
+st.divider()
+
+# --- BAGIAN 2: REPOSITORI TESTIMONI (Bahan Konten Media Sosial) ---
+st.subheader("⭐ Manajemen Ulasan Pasien (Social Proof)")
+st.info(
+    "Gunakan testimoni bintang 5 di bawah ini untuk dijadikan materi konten feed Instagram atau video TikTok."
+)
+
+# Ambil data ulasan dari database
+data_ulasan = c.execute("SELECT * FROM ulasan").fetchall()
+
+for row in data_ulasan:
+    id_u, nama_p, layanan_p, bintang_p, ulasan_p, status_k = row
+
+    rating_star = "⭐" * bintang_p
+
+    # Tampilan Ulasan Aesthetic
+    st.markdown(
+        f"""
+        <div class="review-card">
+            <span style="float: right; color: #6B4F3A; font-size: 14px;">{rating_star}</span>
+            <h4 style="margin: 0; color: #6B4F3A;">{nama_p}</h4>
+            <p style="margin: 3px 0; font-size: 12px; color: #888;"><i>Layanan: {layanan_p}</i></p>
+            <p style="margin: 8px 0 0 0; font-size: 14px; color: #4A3B2A; line-height: 1.5;">"{ulasan_p}"</p>
+            <hr style="margin: 10px 0; border: 0; border-top: 1px solid #EFE7DA;">
+            <span style="font-size: 11px; background-color: #EFE7DA; padding: 2px 8px; border-radius: 4px; color: #4A3B2A;"><b>Status Konten:</b> {status_k}</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Tombol Aksi Tim Kreatif/Marketing
+    if status_k == "Belum Dijadikan Konten":
+        if st.button("🎬 Tandai: Sudah Dibuat Konten", key=f"konten_{id_u}"):
+            c.execute(
+                "UPDATE ulasan SET status_konten = 'Sudah Dijadikan Konten' WHERE id = ?",
+                (id_u,),
+            )
+            conn.commit()
+            st.toast("Status materi konten diperbarui!")
+            st.rerun()
+
+    st.write("")
+
+st.divider()
+
+# --- BAGIAN 3: STRATEGI MARKETING BULAN INI ---
+st.subheader("💡 Fokus Strategi Konten")
+st.markdown(
+    """
+*   **Promo Bundling:** Buat konten video *Reels* berfokus pada hasil sebelum/sesudah (*Before-After*) untuk layanan **{layanan_p}** karena memiliki ulasan kepuasan tertinggi.
+*   **Influencer Visit:** Alokasikan budget ke Nano-Influencer lokal untuk melakukan *visit-clinic* guna meningkatkan *Brand Awareness* wilayah sekitar.
+"""
+)
